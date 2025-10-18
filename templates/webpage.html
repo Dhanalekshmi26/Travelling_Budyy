@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Travelling Buddy</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Add custom styles for loading state and input validation */
+        .invalid { border-color: #ef4444; }
+        .loading { opacity: 0.7; cursor: not-allowed; }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen flex flex-col items-center justify-center p-4">
+    <div class="bg-white rounded-lg shadow-lg p-6 max-w-2xl w-full">
+        <h1 class="text-3xl font-bold text-center text-blue-600 mb-6">Travelling Buddy</h1>
+        <p class="text-center text-gray-600 mb-4">Plan a relaxing trip in India within your budget (₹1000+).</p>
+
+        <!-- Input Form -->
+        <form id="travel-form" method="POST" class="space-y-4" onsubmit="this.querySelector('button').classList.add('loading');">
+            <div>
+                <label class="block text-sm font-medium text-gray-700">Budget (₹1000+ or USD)</label>
+                <input name="budget" type="text" placeholder="e.g., 5000 or 100 USD" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm p-2 focus:ring-blue-500 focus:border-blue-500" required pattern="^\d+(\.\d{1,2})?\s*(USD)?$">
+                <p class="text-red-600 text-sm hidden" id="budget-error">Please enter a valid number (e.g., 5000 or 100 USD).</p>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700">Travel Duration (days, 1-7 recommended)</label>
+                <input name="duration" type="number" min="1" max="7" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm p-2 focus:ring-blue-500 focus:border-blue-500" required>
+                <p class="text-red-600 text-sm hidden" id="duration-error">Please enter a number between 1 and 7.</p>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700">Number of Travelers (1-4 recommended)</label>
+                <input name="travelers" type="number" min="1" max="4" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm p-2 focus:ring-blue-500 focus:border-blue-500" required>
+                <p class="text-red-600 text-sm hidden" id="travelers-error">Please enter a number between 1 and 4.</p>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700">Travel Style</label>
+                <select name="travel_style" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm p-2 focus:ring-blue-500 focus:border-blue-500" required>
+                    <option value="budget">Budget/Backpacker</option>
+                    <option value="mid-range">Mid-Range</option>
+                    <option value="comfort">Comfort</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700">Destination Preference</label>
+                <select name="destination_preference" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm p-2 focus:ring-blue-500 focus:border-blue-500" required>
+                    <option value="any">Any</option>
+                    <option value="beach">Beach</option>
+                    <option value="mountain">Mountain</option>
+                    <option value="city">City</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700">Starting City</label>
+                <select name="starting_city" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm p-2 focus:ring-blue-500 focus:border-blue-500" required>
+                    <option value="pune">Pune</option>
+                    <option value="chennai">Chennai</option>
+                    <option value="jaipur">Jaipur</option>
+                    <option value="dehradun">Dehradun</option>
+                    <option value="ahmedabad">Ahmedabad</option>
+                    <option value="bangalore">Bangalore</option>
+                    <option value="delhi">Delhi</option>
+                    <option value="amritsar">Amritsar</option>
+                    <option value="kochi">Kochi</option>
+                    <option value="kolkata">Kolkata</option>
+                    <option value="goa">Goa</option>
+                </select>
+            </div>
+            <button type="submit" class="w-full bg-blue-600 text-white py-2 rounded-md hover:bg-blue-700 transition disabled:opacity-70 disabled:cursor-not-allowed">Plan My Trip</button>
+        </form>
+
+        <!-- Output Section -->
+        {% if result %}
+        <div class="mt-6 p-4 bg-gray-50 rounded-md">
+            <h2 class="text-xl font-semibold text-blue-600">Your Trip Plan</h2>
+            {% if result.error %}
+                <p class="text-red-600">{{ result.error }}</p>
+            {% endif %}
+            {% if result.warning %}
+                <p class="text-yellow-600">{{ result.warning }}</p>
+            {% endif %}
+            {% if result.budget_converted %}
+                <p class="text-gray-600">{{ result.budget_converted }}</p>
+            {% endif %}
+            {% if result.suggestion %}
+                <p class="text-gray-600">{{ result.suggestion }}</p>
+            {% endif %}
+            {% if result.plan %}
+                <div class="mt-4 space-y-2">
+                    <p><strong>Recommended Place:</strong> {{ result.plan.place }}</p>
+                    <p><strong>Destination Type:</strong> {{ result.plan.type }}</p>
+                    <p><strong>Duration:</strong> {{ result.plan.duration }} days for {{ result.plan.travelers }} traveler(s) (Best time: {{ result.plan.best_time }})</p>
+                    <p><strong>Hotel Suggestion:</strong> {{ result.plan.hotels }}</p>
+                    <p><strong>Round-Trip Transportation:</strong> {{ result.plan.transport }}</p>
+                    <p><strong>Total Estimated Cost:</strong> {{ result.plan.total_cost }}</p>
+                    <h3 class="text-lg font-semibold mt-4">Daily Breakdown (per person, excluding round-trip transport):</h3>
+                    <ul class="list-disc pl-5">
+                        {% for item in result.plan.breakdown %}
+                            <li>{{ item }}</li>
+                        {% endfor %}
+                    </ul>
+                    <h3 class="text-lg font-semibold mt-4">Detailed Itinerary (Relaxation Focus):</h3>
+                    <ul class="list-decimal pl-5">
+                        {% for day in result.plan.itinerary %}
+                            <li>Day {{ loop.index }}: {{ day }}</li>
+                        {% endfor %}
+                    </ul>
+                    <p class="mt-4"><strong>Tips:</strong> {{ result.plan.tips }}</p>
+                </div>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+
+    <script>
+        // Client-side input validation
+        const form = document.getElementById('travel-form');
+        const budgetInput = document.querySelector('input[name="budget"]');
+        const durationInput = document.querySelector('input[name="duration"]');
+        const travelersInput = document.querySelector('input[name="travelers"]');
+        const budgetError = document.getElementById('budget-error');
+        const durationError = document.getElementById('duration-error');
+        const travelersError = document.getElementById('travelers-error');
+
+        form.addEventListener('submit', (e) => {
+            let valid = true;
+
+            // Reset error states
+            budgetError.classList.add('hidden');
+            durationError.classList.add('hidden');
+            travelersError.classList.add('hidden');
+            budgetInput.classList.remove('invalid');
+            durationInput.classList.remove('invalid');
+            travelersInput.classList.remove('invalid');
+
+            // Validate budget
+            const budgetPattern = /^\d+(\.\d{1,2})?\s*(USD)?$/;
+            if (!budgetPattern.test(budgetInput.value.trim())) {
+                budgetError.classList.remove('hidden');
+                budgetInput.classList.add('invalid');
+                valid = false;
+            }
+
+            // Validate duration
+            const duration = parseInt(durationInput.value);
+            if (isNaN(duration) || duration < 1 || duration > 7) {
+                durationError.classList.remove('hidden');
+                durationInput.classList.add('invalid');
+                valid = false;
+            }
+
+            // Validate travelers
+            const travelers = parseInt(travelersInput.value);
+            if (isNaN(travelers) || travelers < 1 || travelers > 4) {
+                travelersError.classList.remove('hidden');
+                travelersInput.classList.add('invalid');
+                valid = false;
+            }
+
+            if (!valid) {
+                e.preventDefault();
+                form.querySelector('button').classList.remove('loading');
+            }
+        });
+    </script>
+</body>
+</html>
